@@ -1,0 +1,51 @@
+services:
+  agentos-db:
+    image: mongo:7
+    container_name: agentos-db
+    restart: unless-stopped
+    volumes:
+      - mongodata:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - agentos
+
+  agentos-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-agno-agentos}:${IMAGE_TAG:-latest}
+    container_name: agentos-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Hot-reload: mount source code
+      - .:/app
+    environment:
+      - RUNTIME_ENV=dev
+      - AGNO_DEBUG=True
+      - PYTHONPATH=/app
+      # Database
+      - DB_HOST=${DB_HOST:-agentos-db}
+      - DB_PORT=${DB_PORT:-27017}
+      - DB_DATABASE=${DB_DATABASE:-ai}
+      - MONGO_DB_URL=${MONGO_DB_URL:-}
+      - MONGO_EMBEDDINGS_COLLECTION=${MONGO_EMBEDDINGS_COLLECTION:-workflow_embeddings}
+      - WAIT_FOR_DB=${WAIT_FOR_DB:-True}
+      - PRINT_ENV_ON_LOAD=True
+      # API keys
+      - OPENAI_API_KEY=${OPENAI_API_KEY:?OPENAI_API_KEY is required}
+    depends_on:
+      - agentos-db
+    networks:
+      - agentos
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+networks:
+  agentos:
+
+volumes:
+  mongodata:

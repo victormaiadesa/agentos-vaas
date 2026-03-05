@@ -1,0 +1,6 @@
+chat:
+  quick_prompts:
+    test-agent:
+      - "Me responda com 'ok'."
+      - "Qual o objetivo deste agente de teste?"
+      - "Diga um exemplo simples em Python."
